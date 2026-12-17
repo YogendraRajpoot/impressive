@@ -10,8 +10,8 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Written in the Stars",
-  description: "A romantic interactive night sky experience.",
+  title: "Star for a Star",
+  description: "",
 };
 
 export default function RootLayout({
