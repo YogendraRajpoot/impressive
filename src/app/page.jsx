@@ -7,11 +7,13 @@ const SCENES = [
   "Hey Vaishnavi",
   "Some people",
   "just bring",
-  "a little extra sunshine",
+  "a little extra smile",
   "wherever they go",
   "You're one of them",
+  "PHOTO",
   "★",
 ];
+const PHOTO = "/photo.jpg"; // put her picture in the public folder
 
 export default function Page() {
   const ref = useRef(null);
@@ -27,6 +29,8 @@ export default function Page() {
       frame,
       timer;
 
+    const img = new Image();
+
     // Draw the word off screen, then use its pixels as targets
     const shape = () => {
       const off = document.createElement("canvas");
@@ -34,6 +38,7 @@ export default function Page() {
       off.height = H;
       const o = off.getContext("2d", { willReadFrequently: true });
       const text = SCENES[scene];
+      if (text === "PHOTO") return photo(o);
       o.font = "900 100px system-ui, sans-serif";
       const size = Math.min(
         (100 * W * 0.88) / o.measureText(text).width,
@@ -50,14 +55,47 @@ export default function Page() {
         for (let px = 0; px < W; px += gap)
           if (data[(y * W + px) * 4 + 3] > 128) targets.push([px, y]);
 
-      dots = targets.map(([tx, ty], i) => {
+      place(targets);
+    };
+
+    const photo = (o) => {
+      const k = Math.min((W * 0.9) / img.width, (H * 0.8) / img.height);
+      const w = img.width * k;
+      const h = img.height * k;
+      const left = (W - w) / 2;
+      const top = (H - h) / 2;
+      o.drawImage(img, left, top, w, h);
+      const data = o.getImageData(0, 0, W, H).data;
+      const gap = Math.max(3, Math.round(w / 100));
+      const targets = [];
+      for (let y = Math.ceil(top); y < top + h; y += gap)
+        for (let px = Math.ceil(left); px < left + w; px += gap) {
+          const n = (y * W + px) * 4;
+          targets.push([
+            px,
+            y,
+            `rgb(${data[n]}, ${data[n + 1]}, ${data[n + 2]})`,
+            gap,
+          ]);
+        }
+      place(targets);
+    };
+
+    const place = (targets) => {
+      dots = targets.map(([tx, ty, color, s], i) => {
         const d = dots[i] || {
           x: Math.random() * W,
           y: Math.random() * H,
           vx: 0,
           vy: 0,
         };
-        return { ...d, tx, ty, hue: (tx / W) * 160 + 260 };
+        return {
+          ...d,
+          tx,
+          ty,
+          color: color || `hsl(${(tx / W) * 160 + 260}, 100%, 70%)`,
+          s: s || 3,
+        };
       });
     };
 
@@ -72,8 +110,9 @@ export default function Page() {
       clearTimeout(timer);
       burst();
       scene = (scene + 1) % SCENES.length;
+      if (SCENES[scene] === "PHOTO" && !img.naturalWidth) scene += 1; // no photo found
       shape();
-      timer = setTimeout(next, 3500);
+      timer = setTimeout(next, SCENES[scene] === "PHOTO" ? 7000 : 3500);
     };
 
     const size = () => {
@@ -97,8 +136,8 @@ export default function Page() {
         d.vy = (d.vy + (d.ty - d.y) * 0.02) * 0.86;
         d.x += d.vx;
         d.y += d.vy;
-        x.fillStyle = `hsl(${d.hue}, 100%, 70%)`;
-        x.fillRect(d.x, d.y, 3, 3);
+        x.fillStyle = d.color;
+        x.fillRect(d.x, d.y, d.s, d.s);
       }
       frame = requestAnimationFrame(draw);
     };
@@ -111,6 +150,7 @@ export default function Page() {
       mouse.x = mouse.y = -999;
     };
 
+    img.src = PHOTO;
     size();
     draw();
     timer = setTimeout(next, 3500);
@@ -134,7 +174,7 @@ export default function Page() {
   return (
     <canvas
       ref={ref}
-      aria-label={SCENES.join(" ")}
+      aria-label={SCENES.filter((t) => t !== "PHOTO").join(" ")}
       style={{
         position: "fixed",
         inset: 0,
